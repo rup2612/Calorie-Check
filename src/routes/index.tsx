@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
+import { loadProfile, goalLabel, type UserProfile } from "@/lib/profile";
+import { ProfileForm } from "@/components/ProfileForm";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -39,6 +41,9 @@ function Index() {
   const analyze = useServerFn(analyzeMeal);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [result, setResult] = useState<MealAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,6 +52,13 @@ function Index() {
   const [starting, setStarting] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    const p = loadProfile();
+    setProfile(p);
+    setEditingProfile(!p);
+    setProfileLoaded(true);
+  }, []);
 
   function stopStream() {
     if (streamRef.current) {
@@ -162,7 +174,35 @@ function Index() {
           </p>
         </header>
 
-        {!preview && (
+        {!profileLoaded ? null : editingProfile ? (
+          <ProfileForm
+            initial={profile}
+            onSaved={(p) => {
+              setProfile(p);
+              setEditingProfile(false);
+            }}
+            onCancel={profile ? () => setEditingProfile(false) : undefined}
+          />
+        ) : (
+          <>
+            {profile && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm">
+                <div className="text-muted-foreground">
+                  <span className="font-medium text-foreground">{profile.age}y</span> ·{" "}
+                  <span className="font-medium text-foreground">{profile.weightKg}kg</span> ·{" "}
+                  <span className="font-medium text-foreground">{profile.heightCm}cm</span> ·{" "}
+                  <span className="font-medium text-foreground">{goalLabel(profile.goal)}</span>
+                </div>
+                <button
+                  onClick={() => setEditingProfile(true)}
+                  className="rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                >
+                  Edit
+                </button>
+              </div>
+            )}
+
+            {!preview && (
           <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-2xl">
               📸
@@ -195,6 +235,8 @@ function Index() {
               }}
             />
           </div>
+            )}
+          </>
         )}
 
         {cameraOpen && (
