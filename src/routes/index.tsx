@@ -301,18 +301,21 @@ function Index() {
                   </span>
                 </div>
 
-                {profile && (
-                  <div className="mb-5 rounded-md bg-primary/10 p-4 text-sm">
-                    <p className="font-medium text-foreground">
-                      Suggested daily intake: {dailyCalorieTarget(profile)} kcal
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Goal: {goalLabel(profile.goal)}. This meal is about{" "}
-                      {Math.round((result.totalCalories / Math.max(1, dailyCalorieTarget(profile))) * 100)}%
-                      of your suggested daily target.
-                    </p>
-                  </div>
-                )}
+                {profile && (() => {
+                  const target = dailyCalorieTarget(profile);
+                  return (
+                    <div className="mb-5 rounded-md bg-primary/10 p-4 text-sm">
+                      <p className="font-medium text-foreground">
+                        Suggested daily intake: {target} kcal
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Goal: {goalLabel(profile.goal)}. This meal is about{" "}
+                        {Math.round((result.totalCalories / Math.max(1, target)) * 100)}%
+                        of your suggested daily target.
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 {result.items.length > 0 ? (
                   <ul className="divide-y divide-border">
