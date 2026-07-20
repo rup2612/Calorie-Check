@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
-import { loadProfile, goalLabel, type UserProfile } from "@/lib/profile";
+import { loadProfile, goalLabel, dailyCalorieTarget, type UserProfile } from "@/lib/profile";
 import { ProfileForm } from "@/components/ProfileForm";
 
 export const Route = createFileRoute("/")({
@@ -300,6 +300,23 @@ function Index() {
                     <span className="ml-1 text-base font-normal text-muted-foreground">kcal</span>
                   </span>
                 </div>
+
+                {profile && (() => {
+                  const target = dailyCalorieTarget(profile);
+                  return (
+                    <div className="mb-5 rounded-md bg-primary/10 p-4 text-sm">
+                      <p className="font-medium text-foreground">
+                        Suggested daily intake: {target} kcal
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Goal: {goalLabel(profile.goal)}. This meal is about{" "}
+                        {Math.round((result.totalCalories / Math.max(1, target)) * 100)}%
+                        of your suggested daily target.
+                      </p>
+                    </div>
+                  );
+                })()}
+
                 {result.items.length > 0 ? (
                   <ul className="divide-y divide-border">
                     {result.items.map((item, i) => (

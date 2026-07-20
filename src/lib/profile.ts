@@ -7,6 +7,19 @@ export type UserProfile = {
   goal: Goal;
 };
 
+/**
+ * Estimate daily calorie target using Mifflin-St Jeor with a gender-neutral
+ * average (averages the +5 male and -161 female constants), then applies a
+ * light-activity factor (1.375) and adjusts for the user's goal.
+ */
+export function dailyCalorieTarget(profile: UserProfile): number {
+  const bmr = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age - 78;
+  const tdee = bmr * 1.375;
+  const adjustment = profile.goal === "lose" ? -500 : profile.goal === "gain" ? 500 : 0;
+  return Math.round(tdee + adjustment);
+}
+
+
 const KEY = "snapcalories.profile";
 
 export function loadProfile(): UserProfile | null {
