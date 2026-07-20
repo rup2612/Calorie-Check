@@ -88,11 +88,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Snap or upload a photo of your meal and get an instant AI calorie estimate.",
+          "Snap or upload a photo of your meal and get an instant AI calorie estimate, item by item.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "SnapCalories – Estimate meal calories from a photo" },
+      { name: "twitter:description", content: "Snap or upload a photo of your meal and get an instant AI calorie estimate, item by item." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0de8fa9f-0f87-4a3c-8160-b1490567ae31/id-preview-6580f61f--618c163e-6ed5-416a-b97a-9d317e1029e3.lovable.app-1784547419680.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0de8fa9f-0f87-4a3c-8160-b1490567ae31/id-preview-6580f61f--618c163e-6ed5-416a-b97a-9d317e1029e3.lovable.app-1784547419680.png" },
     ],
     links: [
       {
