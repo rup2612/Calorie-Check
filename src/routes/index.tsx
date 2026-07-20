@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
 
 export const Route = createFileRoute("/")({
@@ -43,6 +43,88 @@ function Index() {
   const [result, setResult] = useState<MealAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  function stopStream() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => stopStream();
+  }, []);
+
+  async function openCamera() {
+    setError(null);
+    setStarting(true);
+    setCameraOpen(true);
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera is not supported on this device/browser.");
+      }
+      let stream: MediaStream | null = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false,
+        });
+      }
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch (e) {
+      setCameraOpen(false);
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Unable to access the camera. Please grant permission and try again.",
+      );
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  function closeCamera() {
+    stopStream();
+    setCameraOpen(false);
+  }
+
+  async function capturePhoto() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    closeCamera();
+    setResult(null);
+    setLoading(true);
+    try {
+      const compressed = await downscale(dataUrl);
+      setPreview(compressed);
+      const res = await analyze({ data: { imageDataUrl: compressed } });
+      setResult(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleFile(file: File) {
     setError(null);
@@ -65,7 +147,6 @@ function Index() {
     setPreview(null);
     setResult(null);
     setError(null);
-    if (cameraRef.current) cameraRef.current.value = "";
     if (galleryRef.current) galleryRef.current.value = "";
   }
 
@@ -91,7 +172,7 @@ function Index() {
             </p>
             <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
               <button
-                onClick={() => cameraRef.current?.click()}
+                onClick={() => void openCamera()}
                 className="w-full rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
               >
                 Open camera
@@ -104,17 +185,6 @@ function Index() {
               </button>
             </div>
             <input
-              ref={cameraRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleFile(f);
-              }}
-            />
-            <input
               ref={galleryRef}
               type="file"
               accept="image/*"
@@ -124,6 +194,40 @@ function Index() {
                 if (f) void handleFile(f);
               }}
             />
+          </div>
+        )}
+
+        {cameraOpen && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-black">
+            <div className="relative flex-1 overflow-hidden">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className="h-full w-full object-cover"
+              />
+              {starting && (
+                <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
+                  Starting camera…
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-4 bg-black p-6">
+              <button
+                onClick={closeCamera}
+                className="rounded-md border border-white/30 px-4 py-2 text-sm font-medium text-white"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void capturePhoto()}
+                disabled={starting}
+                aria-label="Capture photo"
+                className="h-16 w-16 rounded-full border-4 border-white bg-white/90 shadow-lg disabled:opacity-50"
+              />
+              <div className="w-[72px]" />
+            </div>
           </div>
         )}
 
