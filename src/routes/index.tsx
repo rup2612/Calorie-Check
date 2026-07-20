@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
-import { loadProfile, goalLabel, type UserProfile } from "@/lib/profile";
+import { loadProfile, goalLabel, dailyCalorieTarget, type UserProfile } from "@/lib/profile";
 import { ProfileForm } from "@/components/ProfileForm";
 
 export const Route = createFileRoute("/")({
