@@ -1,5 +1,12 @@
 export type Goal = "lose" | "maintain" | "gain";
 
+export type UserProfile = {
+  age: number;
+  weightKg: number;
+  heightCm: number;
+  goal: Goal;
+};
+
 /**
  * Estimate daily calorie target using Mifflin-St Jeor with a gender-neutral
  * average (averages the +5 male and -161 female constants), then applies a
@@ -12,13 +19,6 @@ export function dailyCalorieTarget(profile: UserProfile): number {
   return Math.round(tdee + adjustment);
 }
 
-
-export type UserProfile = {
-  age: number;
-  weightKg: number;
-  heightCm: number;
-  goal: Goal;
-};
 
 const KEY = "snapcalories.profile";
 
