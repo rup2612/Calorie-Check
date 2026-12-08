@@ -4,8 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
 import { loadProfile, goalLabel, dailyCalorieTarget, type UserProfile } from "@/lib/profile";
 import { ProfileForm } from "@/components/ProfileForm";
+import { countryName } from "@/lib/countries";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "SnapCalories — Meal Calories & Local Diet Suggestions" },
+    { name: "description", content: "Estimate meal calories from a photo and get personalized daily targets and diet suggestions for your country." },
+    { property: "og:title", content: "SnapCalories — Meal Calories & Local Diet Suggestions" },
+    { property: "og:description", content: "Photo-based meal estimates with personalized calorie targets and country-aware diet suggestions." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Index,
 });
 
@@ -56,7 +65,7 @@ function Index() {
   useEffect(() => {
     const p = loadProfile();
     setProfile(p);
-    setEditingProfile(!p);
+    setEditingProfile(!p || !countryName(p.country));
     setProfileLoaded(true);
   }, []);
 
@@ -114,6 +123,7 @@ function Index() {
   }
 
   async function capturePhoto() {
+    if (!profile || !countryName(profile.country)) return;
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
     const canvas = document.createElement("canvas");
@@ -129,7 +139,7 @@ function Index() {
     try {
       const compressed = await downscale(dataUrl);
       setPreview(compressed);
-      const res = await analyze({ data: { imageDataUrl: compressed } });
+      const res = await analyze({ data: { imageDataUrl: compressed, country: profile.country, goal: profile.goal } });
       setResult(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -139,6 +149,7 @@ function Index() {
   }
 
   async function handleFile(file: File) {
+    if (!profile || !countryName(profile.country)) return;
     setError(null);
     setResult(null);
     setLoading(true);
@@ -146,7 +157,7 @@ function Index() {
       const raw = await fileToDataUrl(file);
       const compressed = await downscale(raw);
       setPreview(compressed);
-      const res = await analyze({ data: { imageDataUrl: compressed } });
+      const res = await analyze({ data: { imageDataUrl: compressed, country: profile.country, goal: profile.goal } });
       setResult(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -192,6 +203,7 @@ function Index() {
                   <span className="font-medium text-foreground">{profile.weightKg}kg</span> ·{" "}
                   <span className="font-medium text-foreground">{profile.heightCm}cm</span> ·{" "}
                   <span className="font-medium text-foreground">{goalLabel(profile.goal)}</span>
+                  {" · "}<span className="font-medium text-foreground">{countryName(profile.country)}</span>
                 </div>
                 <button
                   onClick={() => setEditingProfile(true)}
@@ -340,6 +352,12 @@ function Index() {
                   <p className="mt-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">
                     {result.notes}
                   </p>
+                )}
+                {result.dietSuggestion && (
+                  <section className="mt-5 border-t border-border pt-4">
+                    <h3 className="text-sm font-semibold text-foreground">Diet suggestions</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{result.dietSuggestion}</p>
+                  </section>
                 )}
               </div>
             )}

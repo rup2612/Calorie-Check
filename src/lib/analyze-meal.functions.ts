@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { mealContext, validateMealInput } from "./meal-context";
 
 type MealItem = {
   name: string;
@@ -10,43 +11,29 @@ export type MealAnalysis = {
   items: MealItem[];
   totalCalories: number;
   notes: string;
+  dietSuggestion: string;
 };
 
 export const analyzeMeal = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => {
-    if (
-      !input ||
-      typeof input !== "object" ||
-      typeof (input as { imageDataUrl?: unknown }).imageDataUrl !== "string"
-    ) {
-      throw new Error("imageDataUrl (data URL string) is required");
-    }
-    return input as { imageDataUrl: string };
-  })
+  .inputValidator(validateMealInput)
   .handler(async ({ data }): Promise<MealAnalysis> => {
-    const apiKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
-
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": apiKey,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+    const { generateChatCompletion, GatewayError } = await import("@lovable.dev/ai-gateway");
+    let content: string;
+    try {
+      const json = await generateChatCompletion({
+        model: "google/gemini-3.8-flash",
         messages: [
           {
             role: "system",
             content:
-              "You are a nutritionist. Identify each food item visible in the photo, estimate a realistic portion size, and estimate calories per item. Respond with STRICT JSON matching the requested schema — no prose, no markdown.",
+              "You are a nutritionist. Identify each food item visible in the photo, estimate a realistic portion size, and estimate calories per item. Respond with STRICT JSON matching the requested schema — no prose, no markdown. " + mealContext(data.country, data.goal),
           },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: 'Analyze this meal photo and return JSON: {"items":[{"name":string,"portion":string,"calories":number}],"totalCalories":number,"notes":string}. Notes should be a short caveat about estimate accuracy. If no food is visible, return empty items, totalCalories 0, and explain in notes.',
+                text: 'Analyze this meal photo and return JSON: {"items":[{"name":string,"portion":string,"calories":number}],"totalCalories":number,"notes":string,"dietSuggestion":string}. Notes should be a short caveat about estimate accuracy. If no food is visible, return empty items, totalCalories 0, an empty dietSuggestion, and explain in notes.',
               },
               {
                 type: "image_url",
@@ -56,21 +43,17 @@ export const analyzeMeal = createServerFn({ method: "POST" })
           },
         ],
         response_format: { type: "json_object" },
-      }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Rate limit reached. Please try again shortly.");
-      if (res.status === 402)
+      });
+      content = json.choices?.[0]?.message?.content ?? "{}";
+    } catch (error) {
+      if (error instanceof GatewayError && error.httpStatus === 429) {
+        throw new Error("Rate limit reached. Please try again shortly.");
+      }
+      if (error instanceof GatewayError && error.httpStatus === 402) {
         throw new Error("AI credits exhausted. Add credits in workspace billing.");
-      throw new Error(`AI request failed (${res.status}): ${text.slice(0, 200)}`);
+      }
+      throw new Error("Unable to analyze this meal right now. Please try again later.");
     }
-
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = json.choices?.[0]?.message?.content ?? "{}";
     let parsed: MealAnalysis;
     try {
       parsed = JSON.parse(content) as MealAnalysis;
@@ -85,5 +68,6 @@ export const analyzeMeal = createServerFn({ method: "POST" })
       );
     }
     if (typeof parsed.notes !== "string") parsed.notes = "";
+    if (typeof parsed.dietSuggestion !== "string") parsed.dietSuggestion = "";
     return parsed;
   });

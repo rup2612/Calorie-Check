@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Store country as an ISO region code and share the country list between profile and meal validation so local context stays consistent.
+- Pass country and goal for both camera and upload analysis; use country for food context and suggestions, never to alter the daily calorie formula.
+- Run AI Gateway SDK calls inside server handlers and keep generated contracts in src/generated/ai-gateway so inference remains server-only and typed.

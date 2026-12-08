@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { saveProfile, type Goal, type UserProfile } from "@/lib/profile";
+import { countries, countryName } from "@/lib/countries";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   initial?: UserProfile | null;
@@ -12,6 +14,7 @@ export function ProfileForm({ initial, onSaved, onCancel }: Props) {
   const [weight, setWeight] = useState(initial?.weightKg?.toString() ?? "");
   const [height, setHeight] = useState(initial?.heightCm?.toString() ?? "");
   const [goal, setGoal] = useState<Goal>(initial?.goal ?? "lose");
+  const [country, setCountry] = useState(initial?.country ?? "");
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
@@ -31,11 +34,16 @@ export function ProfileForm({ initial, onSaved, onCancel }: Props) {
       setError("Please enter a height between 80 and 260 cm.");
       return;
     }
+    if (!countryName(country)) {
+      setError("Please select your country.");
+      return;
+    }
     const profile: UserProfile = {
       age: Math.round(ageNum),
       weightKg: Math.round(wNum * 10) / 10,
       heightCm: Math.round(hNum),
       goal,
+      country,
     };
     saveProfile(profile);
     onSaved(profile);
@@ -97,6 +105,20 @@ export function ProfileForm({ initial, onSaved, onCancel }: Props) {
         </label>
       </div>
 
+      <label className="mt-5 block">
+        <span className="mb-1 block text-xs font-medium text-foreground">Country</span>
+        <select
+          aria-label="Country"
+          required
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
+        >
+          <option value="" disabled>Select country</option>
+          {countries.map((option) => <option key={option.code} value={option.code}>{option.name}</option>)}
+        </select>
+      </label>
+
       <fieldset className="mt-5">
         <legend className="mb-2 text-xs font-medium text-foreground">Target</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -137,20 +159,21 @@ export function ProfileForm({ initial, onSaved, onCancel }: Props) {
 
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onCancel && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
             className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
           >
             Cancel
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="submit"
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           Save & continue
-        </button>
+        </Button>
       </div>
     </form>
   );

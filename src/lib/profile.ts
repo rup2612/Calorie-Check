@@ -5,6 +5,7 @@ export type UserProfile = {
   weightKg: number;
   heightCm: number;
   goal: Goal;
+  country: string;
 };
 
 /**
@@ -34,7 +35,7 @@ export function loadProfile(): UserProfile | null {
       typeof parsed.heightCm === "number" &&
       (parsed.goal === "lose" || parsed.goal === "maintain" || parsed.goal === "gain")
     ) {
-      return parsed;
+      return { ...parsed, country: typeof parsed.country === "string" ? parsed.country : "" };
     }
     return null;
   } catch {

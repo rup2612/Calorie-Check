@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -34,7 +35,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -95,8 +96,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "SnapCalories – Estimate meal calories from a photo" },
       { name: "twitter:description", content: "Snap or upload a photo of your meal and get an instant AI calorie estimate, item by item." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0de8fa9f-0f87-4a3c-8160-b1490567ae31/id-preview-6580f61f--618c163e-6ed5-416a-b97a-9d317e1029e3.lovable.app-1784547419680.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0de8fa9f-0f87-4a3c-8160-b1490567ae31/id-preview-6580f61f--618c163e-6ed5-416a-b97a-9d317e1029e3.lovable.app-1784547419680.png" },
     ],
     links: [
       {
