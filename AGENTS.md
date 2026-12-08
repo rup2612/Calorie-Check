@@ -12,3 +12,4 @@
 - Store country as an ISO region code and share the country list between profile and meal validation so local context stays consistent.
 - Pass country and goal for both camera and upload analysis; use country for food context and suggestions, never to alter the daily calorie formula.
 - Run AI Gateway SDK calls inside server handlers and keep generated contracts in src/generated/ai-gateway so inference remains server-only and typed.
+- Format diet suggestion strings into semantic list items in the results UI; keep the analysis response contract unchanged for presentation-only changes.

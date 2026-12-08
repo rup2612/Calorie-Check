@@ -355,8 +355,14 @@ function Index() {
                 )}
                 {result.dietSuggestion && (
                   <section className="mt-5 border-t border-border pt-4">
-                    <h3 className="text-sm font-semibold text-foreground">Diet suggestions</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{result.dietSuggestion}</p>
+                    <h3 className="text-[calc(0.875rem+2pt)] font-semibold text-foreground">Diet suggestions</h3>
+                    <ul className="mt-2 list-disc space-y-2 pl-5 text-[calc(0.875rem+2pt)] leading-relaxed text-muted-foreground">
+                      {result.dietSuggestion
+                        .split(/\n+|(?<=[.!?])\s+(?=[A-Z])/)
+                        .map((suggestion) => suggestion.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim())
+                        .filter(Boolean)
+                        .map((suggestion, index) => <li key={index}>{suggestion}</li>)}
+                    </ul>
                   </section>
                 )}
               </div>
