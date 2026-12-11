@@ -5,6 +5,7 @@ import { analyzeMeal, type MealAnalysis } from "@/lib/analyze-meal.functions";
 import { loadProfile, goalLabel, dailyCalorieTarget, type UserProfile } from "@/lib/profile";
 import { ProfileForm } from "@/components/ProfileForm";
 import { countryName } from "@/lib/countries";
+import { normalDietPlan } from "@/lib/diet-plan";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -55,6 +56,7 @@ function Index() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [result, setResult] = useState<MealAnalysis | null>(null);
+  const [showDietPlan, setShowDietPlan] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -167,6 +169,7 @@ function Index() {
   }
 
   function reset() {
+    setShowDietPlan(false);
     setPreview(null);
     setResult(null);
     setError(null);
@@ -214,7 +217,7 @@ function Index() {
               </div>
             )}
 
-            {!preview && (
+            {!preview && !showDietPlan && (
           <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-2xl">
               📸
@@ -236,6 +239,13 @@ function Index() {
                 Upload photo
               </button>
             </div>
+            <button
+              onClick={() => { setError(null); setShowDietPlan(true); }}
+              className="mt-4 rounded-md border border-input bg-background px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              Skip
+            </button>
+            <p className="mt-2 text-xs text-muted-foreground">Get a normal daily diet plan without a photo.</p>
             <input
               ref={galleryRef}
               type="file"
@@ -248,6 +258,34 @@ function Index() {
             />
           </div>
             )}
+            {showDietPlan && profile && (() => {
+              const plan = normalDietPlan(profile);
+              return (
+                <section className="rounded-2xl border border-border bg-card p-6">
+                  <h2 className="text-lg font-semibold text-foreground">Your normal diet plan</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    A sample day for {countryName(profile.country)} · {goalLabel(profile.goal)}. No photo was analyzed.
+                  </p>
+                  {plan.dailyCalories !== null && (
+                    <p className="mt-4 rounded-md bg-primary/10 p-4 text-sm font-medium text-foreground">
+                      Suggested daily intake: {plan.dailyCalories} kcal
+                    </p>
+                  )}
+                  <p className="mt-4 text-[calc(0.875rem+2pt)] leading-relaxed text-muted-foreground">{plan.guidance}</p>
+                  <ul className="mt-5 list-disc space-y-4 pl-5 text-[calc(0.875rem+2pt)] leading-relaxed text-muted-foreground">
+                    {plan.meals.map((meal) => (
+                      <li key={meal.name}><span className="font-semibold text-foreground">{meal.name}:</span> {meal.suggestion}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-5 text-xs text-muted-foreground">
+                    These are general meal examples, not a prescribed menu or measured meal calories. Choose foods that suit your preferences and allergies. Adult calorie targets are rough estimates, not medical advice.
+                  </p>
+                  <button onClick={reset} className="mt-5 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                    Back to photos
+                  </button>
+                </section>
+              );
+            })()}
           </>
         )}
 
